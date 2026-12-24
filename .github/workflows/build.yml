@@ -1,0 +1,40 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc gcc-multilib binutils file
+
+      - name: Build + verify static i686 ELF
+        run: make check
+
+      - name: Smoke-test usage output under qemu-user-i386
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-user
+          # Expect exit 2 (usage) and some banner text - just a sanity check
+          # that the binary parses and runs on an x86_32 host. We can't test
+          # kexec_load itself from userspace CI.
+          set +e
+          qemu-i386 ./revue-kexec 2>&1 | tee /tmp/out
+          rc=$?
+          set -e
+          test $rc -eq 2
+          grep -q 'usage:' /tmp/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revue-kexec-i686
+          path: |
+            revue-kexec
+            kexec-probe
+          if-no-files-found: error

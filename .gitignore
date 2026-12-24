@@ -1,0 +1,6 @@
+revue-kexec
+kexec-probe
+*.o
+*.ko
+*.d
+*.dSYM
