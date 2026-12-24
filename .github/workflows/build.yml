@@ -31,15 +31,12 @@ jobs:
           cat /tmp/out
           test $rc -eq 2
           grep -q 'usage:' /tmp/out
-          # kexec-probe should run too and tell us about THIS CI runner kernel
-          # (which has CONFIG_KEXEC=y, so EINVAL=22 expected; a sanity check
-          # of the probe logic, not of the Revue).
-          set +e
-          qemu-i386 ./kexec-probe > /tmp/probe 2>&1
-          prc=$?
-          set -e
+          # kexec-probe just needs to parse and run; qemu-user does NOT
+          # emulate sys_kexec_load (always returns ENOSYS), so we don't check
+          # the probe verdict - that's a Revue-side test.
+          qemu-i386 ./kexec-probe > /tmp/probe 2>&1 || true
           cat /tmp/probe
-          grep -Eq 'errno=(22|1)' /tmp/probe || (echo "probe did not see EINVAL/EPERM"; exit 1)
+          grep -q 'kexec_load(' /tmp/probe
 
       - uses: actions/upload-artifact@v4
         with:
