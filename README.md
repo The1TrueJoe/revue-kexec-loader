@@ -109,9 +109,24 @@ kernel's boot via serial or `netconsole`.
 
 ## Status
 
-Freshly scaffolded on 2026-12-23. Not yet tested on the Revue — this session
-is parallel to the nandpwn work. See `docs/KEXEC-2.6.35.md` for the open
-research questions I want answered on the live box.
+**2026-12-23 — verified unusable on the stock Revue.** `kexec-probe` on the
+rooted Revue returns:
+
+```
+kexec_load(0,0,NULL,ARCH_386) = -1 errno=38 (Function not implemented)
+```
+
+That's ENOSYS — the stock 2.6.35 kernel was compiled with `CONFIG_KEXEC=n`,
+so the syscall-based path this repo implements is a dead end. The warm-boot
+job stays with the `ramboot.ko` trampoline approach in
+[`revue-ce4100`](https://github.com/The1TrueJoe/revue-ce4100).
+
+The repo is kept as reference: the setup_header-parsing code in
+`src/revue-kexec.c` is still correct for building `boot_params` against a
+modern target bzImage, and the 18-byte purgatory stub + segment layout
+match what any pre-relocatable-high x86_32 kexec expects. The ramboot
+rewrite can lift both verbatim — just skip the `sys_kexec_load` call and
+copy the segments to their phys addresses directly from the trampoline.
 
 ## License
 
