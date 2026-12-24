@@ -15,7 +15,7 @@ kexec-probe: src/kexec-probe.c
 # /lib/ld-linux.so.2. Static is non-negotiable.
 check: revue-kexec kexec-probe
 	@for bin in revue-kexec kexec-probe; do \
-	  file $$bin | tee /dev/stderr | grep -q 'ELF 32-bit.*Intel 80386.*statically linked' || exit 1; \
+	  file $$bin | tee /dev/stderr | grep -Eq 'ELF 32-bit.*Intel (80386|i386).*statically linked' || exit 1; \
 	  test "$$(stat -c%s $$bin)" -lt 2000000 \
 		  && echo "$$bin size OK ($$(stat -c%s $$bin) B)" \
 		  || (echo "$$bin too big"; exit 1); \
