@@ -25,11 +25,21 @@ jobs:
           # that the binary parses and runs on an x86_32 host. We can't test
           # kexec_load itself from userspace CI.
           set +e
-          qemu-i386 ./revue-kexec 2>&1 | tee /tmp/out
+          qemu-i386 ./revue-kexec > /tmp/out 2>&1
           rc=$?
           set -e
+          cat /tmp/out
           test $rc -eq 2
           grep -q 'usage:' /tmp/out
+          # kexec-probe should run too and tell us about THIS CI runner kernel
+          # (which has CONFIG_KEXEC=y, so EINVAL=22 expected; a sanity check
+          # of the probe logic, not of the Revue).
+          set +e
+          qemu-i386 ./kexec-probe > /tmp/probe 2>&1
+          prc=$?
+          set -e
+          cat /tmp/probe
+          grep -Eq 'errno=(22|1)' /tmp/probe || (echo "probe did not see EINVAL/EPERM"; exit 1)
 
       - uses: actions/upload-artifact@v4
         with:
